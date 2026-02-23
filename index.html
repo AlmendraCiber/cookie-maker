@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dalgona Figure Designer</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;700&family=Outfit:wght@300;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --cookie:#C4873B;--cookie-dark:#8B5E28;--cookie-light:#E8A84C;
+  --bg:#1A1410;--surface:#2A2118;--surface2:#352A1F;
+  --text:#E8DDD0;--text-dim:#9A8B7A;
+  --accent:#FF6B35;--accent-glow:#FF6B3544;
+  --green:#4ADE80;--red:#EF4444;--blue:#60A5FA;--purple:#A78BFA;
+  --layer3:#6B3512;--select:#60A5FA44;--select-border:#60A5FA;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-height:100vh}
+.noise{position:fixed;inset:0;opacity:.03;pointer-events:none;z-index:100;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+header{text-align:center;padding:20px 20px 12px;position:relative}
+header::after{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:120px;height:2px;background:linear-gradient(90deg,transparent,var(--cookie),transparent)}
+header h1{font-family:'Bebas Neue',sans-serif;font-size:2.4rem;letter-spacing:6px;background:linear-gradient(180deg,var(--cookie-light),var(--cookie-dark));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+header p{color:var(--text-dim);font-size:.78rem;font-weight:300;margin-top:2px;letter-spacing:1px}
+.app{display:flex;gap:16px;max-width:1280px;margin:12px auto;padding:0 12px;align-items:flex-start}
+.panel{background:var(--surface);border:1px solid #3A2F24;border-radius:10px;padding:14px}
+.panel-title{font-family:'Bebas Neue',sans-serif;font-size:1.05rem;letter-spacing:3px;color:var(--cookie-light);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.panel-title::before{content:'';width:3px;height:13px;background:var(--accent);border-radius:2px}
+.grid-panel{flex:0 0 auto}
+.grid-wrapper{position:relative;display:inline-block}
+.grid-container{display:inline-block;background:var(--cookie);border-radius:50%;padding:16px;box-shadow:0 0 50px #C4873B22,inset 0 2px 8px #00000044}
+.grid{display:grid;grid-template-columns:repeat(32,1fr);gap:0;border-radius:2px;overflow:hidden;user-select:none}
+.cell{width:16px;height:16px;background:transparent;position:relative;border:.5px solid #00000015}
+.cell:hover{outline:1.5px solid var(--accent);outline-offset:-1px;z-index:2}
+.cell.active{background:var(--layer3);border-color:#00000033}
+.cell.selected{box-shadow:inset 0 0 0 1.5px var(--select-border);z-index:1}
+.cell.preview-shape{background:#FF6B3566;border-color:#FF6B3544}
+.cell.active.preview-shape{background:#FF6B35aa}
+.tools-panel{flex:1;min-width:260px;display:flex;flex-direction:column;gap:12px;max-height:calc(100vh - 80px);overflow-y:auto}
+.tools-panel::-webkit-scrollbar{width:4px}
+.tools-panel::-webkit-scrollbar-thumb{background:#3A2F24;border-radius:2px}
+.tool-section{background:var(--surface2);border-radius:7px;padding:10px 11px}
+.tool-section h3{font-family:'Outfit',sans-serif;font-weight:500;font-size:.72rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:2px;margin-bottom:7px}
+.btn-row{display:flex;gap:4px;flex-wrap:wrap}
+.btn{font-family:'Outfit',sans-serif;font-weight:500;font-size:.74rem;padding:5px 9px;border:1px solid #4A3F34;border-radius:5px;background:var(--surface);color:var(--text);cursor:pointer;transition:all .15s;white-space:nowrap}
+.btn:hover{background:var(--surface2);border-color:var(--cookie);transform:translateY(-1px)}
+.btn.active-tool{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 0 10px var(--accent-glow)}
+.btn.sel-tool{border-color:#2A4A6A}
+.btn.sel-tool:hover{border-color:var(--blue);background:#1A2A3A}
+.btn.sel-tool.active-tool{background:var(--blue);border-color:var(--blue)}
+.btn.shape-tool{border-color:#3A2A4A}
+.btn.shape-tool:hover{border-color:var(--purple);background:#2A1A3A}
+.btn.shape-tool.active-tool{background:var(--purple);border-color:var(--purple)}
+.btn.danger{border-color:#5A2020}
+.btn.danger:hover{background:#3A1515;border-color:var(--red)}
+.btn:disabled{opacity:.35;cursor:default;transform:none}
+.name-input{font-family:'JetBrains Mono',monospace;font-size:.76rem;width:100%;padding:6px 9px;background:var(--bg);border:1px solid #3A2F24;border-radius:5px;color:var(--text);outline:none}
+.name-input:focus{border-color:var(--cookie)}
+.name-input::placeholder{color:var(--text-dim);opacity:.5}
+.stats{display:flex;gap:8px;margin-top:4px}
+.stat{text-align:center;flex:1;padding:5px;background:var(--bg);border-radius:5px}
+.stat-val{font-family:'Bebas Neue',sans-serif;font-size:1.3rem;color:var(--cookie-light)}
+.stat-label{font-size:.58rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px}
+.code-output{position:relative}
+.code-box{font-family:'JetBrains Mono',monospace;font-size:.6rem;line-height:1.3;width:100%;min-height:160px;max-height:350px;padding:10px;background:#0D0A08;border:1px solid #2A2218;border-radius:7px;color:#C4873B;resize:vertical;outline:none;overflow:auto;white-space:pre;tab-size:4}
+.copy-btn{position:absolute;top:6px;right:6px;font-family:'Outfit',sans-serif;font-weight:500;font-size:.66rem;padding:4px 9px;background:var(--accent);color:#fff;border:none;border-radius:4px;cursor:pointer}
+.copy-btn.copied{background:var(--green)}
+.preview-grid{display:grid;grid-template-columns:repeat(32,1fr);gap:0;width:128px;height:128px;margin:4px auto;background:var(--cookie);border-radius:50%;padding:5px;overflow:hidden}
+.preview-cell{background:transparent}
+.preview-cell.active{background:var(--layer3)}
+.mode-indicator{display:flex;align-items:center;gap:6px;padding:5px 8px;background:var(--bg);border-radius:5px;font-size:.7rem;color:var(--text-dim)}
+.mode-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green)}
+.mode-dot.erase{background:var(--red);box-shadow:0 0 6px var(--red)}
+.mode-dot.select-mode{background:var(--blue);box-shadow:0 0 6px var(--blue)}
+.mode-dot.shape-mode{background:var(--purple);box-shadow:0 0 6px var(--purple)}
+.import-box{font-family:'JetBrains Mono',monospace;font-size:.6rem;line-height:1.3;width:100%;height:55px;padding:6px;background:#0D0A08;border:1px solid #2A2218;border-radius:7px;color:#C4873B;resize:vertical;outline:none;white-space:pre}
+.import-box::placeholder{color:var(--text-dim);opacity:.4}
+.sel-info{font-size:.68rem;color:var(--text-dim)}
+.sel-info span{color:var(--blue);font-weight:500}
+.kbd{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:.58rem;background:var(--bg);border:1px solid #3A2F24;border-radius:3px;padding:1px 4px;color:var(--text-dim);margin:0 1px}
+.shortcuts-row{display:flex;flex-wrap:wrap;gap:3px 8px;font-size:.62rem;color:var(--text-dim);margin-top:5px}
+.chk-row{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:.72rem;color:var(--text-dim)}
+.chk-row input{accent-color:var(--purple)}
+@media(max-width:900px){.app{flex-direction:column;align-items:center}.cell{width:12px;height:12px}.grid-container{padding:10px}}
+</style>
+</head>
+<body>
+<div class="noise"></div>
+<header>
+  <h1>Dalgona Designer</h1>
+  <p>32×32 — Dibuja, selecciona, figuras geométricas, mueve, rota y escala</p>
+</header>
+<div class="app">
+  <div class="panel grid-panel">
+    <div class="panel-title">Lienzo 32×32</div>
+    <div class="grid-wrapper">
+      <div class="grid-container"><div class="grid" id="grid"></div></div>
+    </div>
+    <div class="stats" style="margin-top:8px">
+      <div class="stat"><div class="stat-val" id="pixelCount">0</div><div class="stat-label">Píxeles</div></div>
+      <div class="stat"><div class="stat-val" id="percentFill">0%</div><div class="stat-label">Relleno</div></div>
+      <div class="stat"><div class="stat-val" id="selCount">0</div><div class="stat-label">Selección</div></div>
+    </div>
+  </div>
+  <div class="tools-panel">
+    <!-- MODE -->
+    <div class="panel">
+      <div class="panel-title">Herramientas</div>
+      <div class="tool-section">
+        <h3>Modo</h3>
+        <div class="mode-indicator"><div class="mode-dot" id="modeDot"></div><span id="modeLabel">Pintando</span></div>
+        <div class="btn-row" style="margin-top:6px">
+          <button class="btn active-tool" id="btnDraw" onclick="setTool('draw')">✏️ Pintar</button>
+          <button class="btn" id="btnErase" onclick="setTool('erase')">🧹 Borrar</button>
+          <button class="btn sel-tool" id="btnSelect" onclick="setTool('select')">⬚ Seleccionar</button>
+        </div>
+      </div>
+      <!-- SHAPES -->
+      <div class="tool-section" style="margin-top:7px">
+        <h3>Figuras geométricas</h3>
+        <div class="btn-row">
+          <button class="btn shape-tool" id="btnRect" onclick="setTool('rect')">▭ Rectángulo</button>
+          <button class="btn shape-tool" id="btnCircle" onclick="setTool('circle')">● Círculo</button>
+          <button class="btn shape-tool" id="btnTriangle" onclick="setTool('triangle')">▲ Triángulo</button>
+          <button class="btn shape-tool" id="btnLine" onclick="setTool('line')">╱ Línea</button>
+          <button class="btn shape-tool" id="btnDiamond" onclick="setTool('diamond')">◆ Rombo</button>
+          <button class="btn shape-tool" id="btnStar" onclick="setTool('star')">★ Estrella</button>
+          <button class="btn shape-tool" id="btnHeart" onclick="setTool('heart')">♥ Corazón</button>
+          <button class="btn shape-tool" id="btnArrow" onclick="setTool('arrow')">➤ Flecha</button>
+        </div>
+        <div class="chk-row">
+          <input type="checkbox" id="chkFilled" checked><label for="chkFilled">Relleno</label>
+          <input type="checkbox" id="chkShapeErase"><label for="chkShapeErase">Borrar (forma)</label>
+        </div>
+      </div>
+      <!-- GLOBAL -->
+      <div class="tool-section" style="margin-top:7px">
+        <h3>Acciones globales</h3>
+        <div class="btn-row">
+          <button class="btn" onclick="fillAll()">Rellenar</button>
+          <button class="btn danger" onclick="clearAll()">Limpiar</button>
+          <button class="btn" onclick="invertAll()">Invertir</button>
+          <button class="btn" onclick="mirrorH()">↔ Espejo H</button>
+          <button class="btn" onclick="mirrorV()">↕ Espejo V</button>
+        </div>
+      </div>
+      <!-- SELECTION -->
+      <div class="tool-section" style="margin-top:7px">
+        <h3>Selección <span class="sel-info">(<span id="selSize">nada</span>)</span></h3>
+        <div class="btn-row">
+          <button class="btn sel-tool" onclick="moveSelection(0,-1)">↑</button>
+          <button class="btn sel-tool" onclick="moveSelection(0,1)">↓</button>
+          <button class="btn sel-tool" onclick="moveSelection(-1,0)">←</button>
+          <button class="btn sel-tool" onclick="moveSelection(1,0)">→</button>
+          <button class="btn sel-tool" onclick="rotateSelection(1)">↻ 90°</button>
+          <button class="btn sel-tool" onclick="rotateSelection(-1)">↺ -90°</button>
+        </div>
+        <div class="btn-row" style="margin-top:4px">
+          <button class="btn sel-tool" onclick="flipSelH()">↔ Voltear</button>
+          <button class="btn sel-tool" onclick="flipSelV()">↕ Voltear</button>
+          <button class="btn sel-tool" onclick="scaleSelection(2)">⊕ ×2</button>
+          <button class="btn sel-tool" onclick="scaleSelection(.5)">⊖ ½</button>
+        </div>
+        <div class="btn-row" style="margin-top:4px">
+          <button class="btn sel-tool" onclick="copySelection()">📋 Copiar</button>
+          <button class="btn sel-tool" onclick="pasteClipboard()">📌 Pegar</button>
+          <button class="btn danger" onclick="deleteSelection()">🗑 Borrar</button>
+          <button class="btn" onclick="clearSelection()">✕ Desel.</button>
+        </div>
+        <div class="shortcuts-row">
+          <span><span class="kbd">Ctrl+C</span>/<span class="kbd">V</span>/<span class="kbd">Z</span></span>
+          <span><span class="kbd">Flechas</span> Mover</span>
+          <span><span class="kbd">R</span> Rotar</span>
+          <span><span class="kbd">Del</span> Borrar</span>
+          <span><span class="kbd">Esc</span> Desel.</span>
+        </div>
+      </div>
+    </div>
+    <!-- NAME + PREVIEW -->
+    <div class="panel" style="display:flex;gap:12px">
+      <div style="flex:1">
+        <div class="panel-title">Nombre</div>
+        <input type="text" class="name-input" id="figureName" placeholder="createMiFigura" oninput="generateCode()">
+        <div class="tool-section" style="margin-top:8px">
+          <h3>Importar (X y .)</h3>
+          <textarea class="import-box" id="importBox" placeholder='Pega filas 32 chars'></textarea>
+          <button class="btn" style="margin-top:4px;width:100%" onclick="importPattern()">📥 Importar</button>
+        </div>
+      </div>
+      <div style="flex:0 0 auto">
+        <div class="panel-title">Preview</div>
+        <div class="preview-grid" id="preview"></div>
+      </div>
+    </div>
+    <!-- CODE -->
+    <div class="panel code-output">
+      <div class="panel-title">Código Java</div>
+      <div style="position:relative">
+        <textarea class="code-box" id="codeOutput" readonly></textarea>
+        <button class="copy-btn" id="copyBtn" onclick="copyCode()">Copiar</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const G=32;
+const cells=[],grid=Array.from({length:G},()=>Array(G).fill(false));
+const selected=Array.from({length:G},()=>Array(G).fill(false));
+let tool='draw',painting=false,paintValue=true;
+let selecting=false,selStart=null,selEnd=null;
+let shapeDrawing=false,shapeStart=null,shapeEnd=null;
+let clipboard=null;
+const gridEl=document.getElementById('grid'),previewEl=document.getElementById('preview');
+const shapeTools=['rect','circle','triangle','line','diamond','star','heart','arrow'];
+
+for(let r=0;r<G;r++) for(let c=0;c<G;c++){
+  const cell=document.createElement('div');
+  cell.className='cell';
+  cell.addEventListener('mousedown',e=>{
+    e.preventDefault();
+    if(tool==='select'){selecting=true;selStart={r,c};selEnd={r,c};clearSelectionQuiet();updateSelFromCoords();}
+    else if(shapeTools.includes(tool)){shapeDrawing=true;shapeStart={r,c};shapeEnd={r,c};showShapePreview();}
+    else{painting=true;paintValue=e.button===2?false:tool==='draw';applyCell(r,c,paintValue);}
+  });
+  cell.addEventListener('mouseenter',()=>{
+    if(tool==='select'&&selecting){selEnd={r,c};updateSelFromCoords();}
+    else if(shapeDrawing){shapeEnd={r,c};showShapePreview();}
+    else if(painting) applyCell(r,c,paintValue);
+  });
+  cell.addEventListener('contextmenu',e=>e.preventDefault());
+  gridEl.appendChild(cell);
+  cells.push({el:cell,r,c});
+}
+const previewCells=[];
+for(let i=0;i<G*G;i++){const c=document.createElement('div');c.className='preview-cell';previewEl.appendChild(c);previewCells.push(c);}
+
+document.addEventListener('mouseup',()=>{
+  painting=false;
+  if(selecting){selecting=false;finalizeSelection();}
+  if(shapeDrawing){shapeDrawing=false;commitShape();}
+});
+
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;
+  const has=hasAnySelected();
+  if(e.key==='Escape'){clearSelection();clearShapePreview();e.preventDefault();}
+  if(e.key==='Delete'||e.key==='Backspace'){if(has){deleteSelection();e.preventDefault();}}
+  if(e.key==='ArrowUp'){if(has){moveSelection(0,-1);e.preventDefault();}}
+  if(e.key==='ArrowDown'){if(has){moveSelection(0,1);e.preventDefault();}}
+  if(e.key==='ArrowLeft'){if(has){moveSelection(-1,0);e.preventDefault();}}
+  if(e.key==='ArrowRight'){if(has){moveSelection(1,0);e.preventDefault();}}
+  if(e.key==='r'||e.key==='R'){if(has){rotateSelection(1);e.preventDefault();}}
+  if((e.ctrlKey||e.metaKey)&&e.key==='c'){if(has){copySelection();e.preventDefault();}}
+  if((e.ctrlKey||e.metaKey)&&e.key==='v'){pasteClipboard();e.preventDefault();}
+  if((e.ctrlKey||e.metaKey)&&e.key==='z'){undo();e.preventDefault();}
+});
+
+// Undo
+const history=[];
+function saveState(){history.push(grid.map(r=>[...r]));if(history.length>40)history.shift();}
+function undo(){if(!history.length)return;const s=history.pop();for(let r=0;r<G;r++)for(let c=0;c<G;c++)grid[r][c]=s[r][c];updateVisuals();generateCode();}
+
+function applyCell(r,c,val){if(grid[r][c]!==val){saveState();grid[r][c]=val;}updateVisuals();generateCode();}
+
+function updateVisuals(){
+  let count=0,sel=0;
+  for(let r=0;r<G;r++)for(let c=0;c<G;c++){
+    const idx=r*G+c,on=grid[r][c],s=selected[r][c];
+    const cl=cells[idx].el.classList;
+    cl.toggle('active',on);cl.toggle('selected',s);
+    previewCells[idx].classList.toggle('active',on);
+    if(on)count++;if(s)sel++;
+  }
+  document.getElementById('pixelCount').textContent=count;
+  document.getElementById('percentFill').textContent=Math.round(count/(G*G)*100)+'%';
+  document.getElementById('selCount').textContent=sel;
+  const b=getSelBounds();
+  document.getElementById('selSize').textContent=b?(b.maxC-b.minC+1)+'×'+(b.maxR-b.minR+1):'nada';
+}
+
+function setTool(t){
+  tool=t;
+  const allBtns=['btnDraw','btnErase','btnSelect','btnRect','btnCircle','btnTriangle','btnLine','btnDiamond','btnStar','btnHeart','btnArrow'];
+  allBtns.forEach(id=>{const el=document.getElementById(id);if(el)el.classList.remove('active-tool');});
+  const map={draw:'btnDraw',erase:'btnErase',select:'btnSelect',rect:'btnRect',circle:'btnCircle',triangle:'btnTriangle',line:'btnLine',diamond:'btnDiamond',star:'btnStar',heart:'btnHeart',arrow:'btnArrow'};
+  if(map[t])document.getElementById(map[t]).classList.add('active-tool');
+  const dot=document.getElementById('modeDot'),label=document.getElementById('modeLabel');
+  if(t==='draw'){dot.className='mode-dot';label.textContent='Pintando';gridEl.style.cursor='crosshair';}
+  else if(t==='erase'){dot.className='mode-dot erase';label.textContent='Borrando';gridEl.style.cursor='crosshair';}
+  else if(t==='select'){dot.className='mode-dot select-mode';label.textContent='Seleccionando';gridEl.style.cursor='default';}
+  else{dot.className='mode-dot shape-mode';label.textContent='Figura: '+t;gridEl.style.cursor='crosshair';}
+}
+
+// ===== SHAPE GENERATION =====
+function getShapePixels(type,r1,c1,r2,c2,filled){
+  const minR=Math.min(r1,r2),maxR=Math.max(r1,r2),minC=Math.min(c1,c2),maxC=Math.max(c1,c2);
+  const h=maxR-minR,w=maxC-minC;
+  const px=new Set();
+  const add=(r,c)=>{if(r>=0&&r<G&&c>=0&&c<G)px.add(r*G+c);};
+
+  if(type==='rect'){
+    if(filled){for(let r=minR;r<=maxR;r++)for(let c=minC;c<=maxC;c++)add(r,c);}
+    else{for(let c=minC;c<=maxC;c++){add(minR,c);add(maxR,c);}for(let r=minR;r<=maxR;r++){add(r,minC);add(r,maxC);}}
+  }
+  else if(type==='circle'){
+    const cy=(minR+maxR)/2,cx=(minC+maxC)/2;
+    const ry=h/2||.5,rx=w/2||.5;
+    for(let r=minR;r<=maxR;r++)for(let c=minC;c<=maxC;c++){
+      const dy=(r-cy)/ry,dx=(c-cx)/rx;
+      const d=dx*dx+dy*dy;
+      if(filled?d<=1.1:Math.abs(d-1)<(1.2/Math.max(rx,ry)+.15))add(r,c);
+    }
+  }
+  else if(type==='triangle'){
+    const tip=r1<=r2?minR:maxR, base=r1<=r2?maxR:minR;
+    const dir=r1<=r2?1:-1;
+    const rows=Math.abs(maxR-minR)+1;
+    for(let i=0;i<rows;i++){
+      const row=tip+i*dir;
+      const t=rows<=1?.5:i/(rows-1);
+      const half=t*w/2;
+      const left=Math.round(minC+w/2-half), right=Math.round(minC+w/2+half);
+      if(filled){for(let c=left;c<=right;c++)add(row,c);}
+      else{add(row,left);add(row,right);if(i===rows-1)for(let c=left;c<=right;c++)add(row,c);}
+    }
+  }
+  else if(type==='line'){
+    const dr=Math.abs(r2-r1),dc=Math.abs(c2-c1);
+    const sr=r1<r2?1:-1,sc=c1<c2?1:-1;
+    let err=dr-dc,cr=r1,cc=c1;
+    while(true){
+      add(cr,cc);
+      if(cr===r2&&cc===c2)break;
+      const e2=2*err;
+      if(e2>-dc){err-=dc;cr+=sr;}
+      if(e2<dr){err+=dr;cc+=sc;}
+    }
+  }
+  else if(type==='diamond'){
+    const cy=(minR+maxR)/2,cx=(minC+maxC)/2;
+    const ry=h/2||.5,rx=w/2||.5;
+    for(let r=minR;r<=maxR;r++)for(let c=minC;c<=maxC;c++){
+      const d=Math.abs(r-cy)/ry+Math.abs(c-cx)/rx;
+      if(filled?d<=1.05:Math.abs(d-1)<(1.2/Math.max(rx,ry)+.2))add(r,c);
+    }
+  }
+  else if(type==='star'){
+    const cy=(minR+maxR)/2,cx=(minC+maxC)/2;
+    const outerRy=h/2||1,outerRx=w/2||1;
+    const innerRy=outerRy*.38,innerRx=outerRx*.38;
+    const points=5;
+    const verts=[];
+    for(let i=0;i<points*2;i++){
+      const angle=Math.PI/2+i*Math.PI/points;
+      const isOuter=i%2===0;
+      const ry2=isOuter?outerRy:innerRy,rx2=isOuter?outerRx:innerRx;
+      verts.push({r:cy-Math.sin(angle)*ry2,c:cx+Math.cos(angle)*rx2});
+    }
+    const inside=(pr,pc)=>{
+      let in2=false;
+      for(let i=0,j=verts.length-1;i<verts.length;j=i++){
+        const vi=verts[i],vj=verts[j];
+        if((vi.r>pr)!==(vj.r>pr)&&pc<(vj.c-vi.c)*(pr-vi.r)/(vj.r-vi.r)+vi.c)in2=!in2;
+      }
+      return in2;
+    };
+    if(filled){for(let r=minR;r<=maxR;r++)for(let c=minC;c<=maxC;c++)if(inside(r,c))add(r,c);}
+    else{
+      for(let i=0;i<verts.length;i++){
+        const a=verts[i],b=verts[(i+1)%verts.length];
+        const steps=Math.max(Math.abs(Math.round(b.r-a.r)),Math.abs(Math.round(b.c-a.c)))+1;
+        for(let s=0;s<=steps;s++){
+          const t=steps?s/steps:0;
+          add(Math.round(a.r+t*(b.r-a.r)),Math.round(a.c+t*(b.c-a.c)));
+        }
+      }
+    }
+  }
+  else if(type==='heart'){
+    const cy=minR+h*.3,cx=(minC+maxC)/2;
+    const ry2=h*.35||1,rx2=w*.25||1;
+    for(let r=minR;r<=maxR;r++)for(let c=minC;c<=maxC;c++){
+      const t=(r-minR)/Math.max(h,1);
+      if(t<.45){
+        const side=c<cx?-1:1;
+        const lcx=cx+side*rx2;
+        const dy=(r-(minR+ry2))/ry2,dx=(c-lcx)/rx2;
+        const d=dx*dx+dy*dy;
+        if(filled?d<=1.1:Math.abs(d-1)<.35)add(r,c);
+      } else {
+        const progress=(t-.45)/.55;
+        const halfW=(w/2)*(1-progress);
+        if(filled){if(Math.abs(c-cx)<=halfW+.5)add(r,c);}
+        else{if(Math.abs(Math.abs(c-cx)-halfW)<1)add(r,c);}
+      }
+    }
+  }
+  else if(type==='arrow'){
+    const cy=(minR+maxR)/2;
+    const headEnd=minC+Math.round(w*.4);
+    // Arrow head (triangle pointing right)
+    for(let c=minC;c<=headEnd;c++){
+      const t=w>0?(c-minC)/(headEnd-minC):0;
+      const half=Math.round((h/2)*(1-t));
+      if(filled){for(let r=cy-half;r<=cy+half;r++)add(r,c);}
+      else{add(cy-half,c);add(cy+half,c);if(c===minC)for(let r=cy-half;r<=cy+half;r++)add(r,c);}
+    }
+    // Shaft
+    const shaftH=Math.max(1,Math.round(h*.25));
+    for(let c=headEnd;c<=maxC;c++){
+      if(filled){for(let r=cy-shaftH;r<=cy+shaftH;r++)add(r,c);}
+      else{add(cy-shaftH,c);add(cy+shaftH,c);if(c===maxC)for(let r=cy-shaftH;r<=cy+shaftH;r++)add(r,c);}
+    }
+  }
+  return px;
+}
+
+function showShapePreview(){
+  clearShapePreview();
+  if(!shapeStart||!shapeEnd)return;
+  const filled=document.getElementById('chkFilled').checked;
+  const px=getShapePixels(tool,shapeStart.r,shapeStart.c,shapeEnd.r,shapeEnd.c,filled);
+  px.forEach(idx=>cells[idx].el.classList.add('preview-shape'));
+}
+
+function clearShapePreview(){
+  for(let i=0;i<cells.length;i++)cells[i].el.classList.remove('preview-shape');
+}
+
+function commitShape(){
+  if(!shapeStart||!shapeEnd)return;
+  const filled=document.getElementById('chkFilled').checked;
+  const eraseMode=document.getElementById('chkShapeErase').checked;
+  const px=getShapePixels(tool,shapeStart.r,shapeStart.c,shapeEnd.r,shapeEnd.c,filled);
+  if(px.size>0){
+    saveState();
+    px.forEach(idx=>{const r=Math.floor(idx/G),c=idx%G;grid[r][c]=!eraseMode;});
+  }
+  clearShapePreview();
+  shapeStart=shapeEnd=null;
+  updateVisuals();generateCode();
+}
+
+// ===== SELECTION =====
+function updateSelFromCoords(){
+  if(!selStart||!selEnd)return;
+  const r1=Math.min(selStart.r,selEnd.r),r2=Math.max(selStart.r,selEnd.r);
+  const c1=Math.min(selStart.c,selEnd.c),c2=Math.max(selStart.c,selEnd.c);
+  for(let r=0;r<G;r++)for(let c=0;c<G;c++)selected[r][c]=(r>=r1&&r<=r2&&c>=c1&&c<=c2);
+  updateVisuals();
+}
+function finalizeSelection(){updateSelFromCoords();updateVisuals();generateCode();}
+function clearSelectionQuiet(){for(let r=0;r<G;r++)for(let c=0;c<G;c++)selected[r][c]=false;}
+function clearSelection(){clearSelectionQuiet();updateVisuals();generateCode();}
+function hasAnySelected(){for(let r=0;r<G;r++)for(let c=0;c<G;c++)if(selected[r][c])return true;return false;}
+function getSelBounds(){
+  let minR=G,maxR=-1,minC=G,maxC=-1;
+  for(let r=0;r<G;r++)for(let c=0;c<G;c++)if(selected[r][c]){if(r<minR)minR=r;if(r>maxR)maxR=r;if(c<minC)minC=c;if(c>maxC)maxC=c;}
+  return maxR<0?null:{minR,maxR,minC,maxC};
+}
+function extractSelected(){
+  const b=getSelBounds();if(!b)return null;
+  const h=b.maxR-b.minR+1,w=b.maxC-b.minC+1;
+  const data=Array.from({length:h},()=>Array(w).fill(false));
+  for(let r=0;r<h;r++)for(let c=0;c<w;c++)data[r][c]=grid[b.minR+r][b.minC+c];
+  return{data,minR:b.minR,minC:b.minC,w,h};
+}
+function moveSelection(dx,dy){
+  const ext=extractSelected();if(!ext)return;saveState();
+  const b=getSelBounds();
+  for(let r=b.minR;r<=b.maxR;r++)for(let c=b.minC;c<=b.maxC;c++)if(selected[r][c])grid[r][c]=false;
+  const nr=ext.minR+dy,nc=ext.minC+dx;clearSelectionQuiet();
+  for(let r=0;r<ext.h;r++)for(let c=0;c<ext.w;c++){
+    const tr=nr+r,tc=nc+c;
+    if(tr>=0&&tr<G&&tc>=0&&tc<G){if(ext.data[r][c])grid[tr][tc]=true;selected[tr][tc]=true;}
+  }
+  updateVisuals();generateCode();
+}
+function rotateSelection(dir){
+  const ext=extractSelected();if(!ext)return;saveState();
+  const b=getSelBounds();
+  for(let r=b.minR;r<=b.maxR;r++)for(let c=b.minC;c<=b.maxC;c++)if(selected[r][c])grid[r][c]=false;
+  const nH=ext.w,nW=ext.h;
+  const rot=Array.from({length:nH},()=>Array(nW).fill(false));
+  for(let r=0;r<ext.h;r++)for(let c=0;c<ext.w;c++){if(dir===1)rot[c][ext.h-1-r]=ext.data[r][c];else rot[ext.w-1-c][r]=ext.data[r][c];}
+  const cR=ext.minR+Math.floor(ext.h/2),cC=ext.minC+Math.floor(ext.w/2);
+  const nr=cR-Math.floor(nH/2),nc=cC-Math.floor(nW/2);clearSelectionQuiet();
+  for(let r=0;r<nH;r++)for(let c=0;c<nW;c++){const tr=nr+r,tc=nc+c;if(tr>=0&&tr<G&&tc>=0&&tc<G){if(rot[r][c])grid[tr][tc]=true;selected[tr][tc]=true;}}
+  updateVisuals();generateCode();
+}
+function flipSelH(){
+  const ext=extractSelected();if(!ext)return;saveState();const b=getSelBounds();
+  for(let r=b.minR;r<=b.maxR;r++)for(let c=b.minC;c<=b.maxC;c++)if(selected[r][c])grid[r][c]=false;
+  const fl=ext.data.map(r=>[...r].reverse());clearSelectionQuiet();
+  for(let r=0;r<ext.h;r++)for(let c=0;c<ext.w;c++){const tr=ext.minR+r,tc=ext.minC+c;if(tr>=0&&tr<G&&tc>=0&&tc<G){if(fl[r][c])grid[tr][tc]=true;selected[tr][tc]=true;}}
+  updateVisuals();generateCode();
+}
+function flipSelV(){
+  const ext=extractSelected();if(!ext)return;saveState();const b=getSelBounds();
+  for(let r=b.minR;r<=b.maxR;r++)for(let c=b.minC;c<=b.maxC;c++)if(selected[r][c])grid[r][c]=false;
+  const fl=[...ext.data].reverse();clearSelectionQuiet();
+  for(let r=0;r<ext.h;r++)for(let c=0;c<ext.w;c++){const tr=ext.minR+r,tc=ext.minC+c;if(tr>=0&&tr<G&&tc>=0&&tc<G){if(fl[r][c])grid[tr][tc]=true;selected[tr][tc]=true;}}
+  updateVisuals();generateCode();
+}
+function scaleSelection(f){
+  const ext=extractSelected();if(!ext)return;saveState();const b=getSelBounds();
+  for(let r=b.minR;r<=b.maxR;r++)for(let c=b.minC;c<=b.maxC;c++)if(selected[r][c])grid[r][c]=false;
+  const nH=Math.max(1,Math.round(ext.h*f)),nW=Math.max(1,Math.round(ext.w*f));
+  const sc=Array.from({length:nH},()=>Array(nW).fill(false));
+  for(let r=0;r<nH;r++)for(let c=0;c<nW;c++)sc[r][c]=ext.data[Math.min(ext.h-1,Math.floor(r/f))][Math.min(ext.w-1,Math.floor(c/f))];
+  const cR=ext.minR+Math.floor(ext.h/2),cC=ext.minC+Math.floor(ext.w/2);
+  const nr=cR-Math.floor(nH/2),nc=cC-Math.floor(nW/2);clearSelectionQuiet();
+  for(let r=0;r<nH;r++)for(let c=0;c<nW;c++){const tr=nr+r,tc=nc+c;if(tr>=0&&tr<G&&tc>=0&&tc<G){if(sc[r][c])grid[tr][tc]=true;selected[tr][tc]=true;}}
+  updateVisuals();generateCode();
+}
+function deleteSelection(){if(!hasAnySelected())return;saveState();for(let r=0;r<G;r++)for(let c=0;c<G;c++)if(selected[r][c])grid[r][c]=false;clearSelection();}
+function copySelection(){const ext=extractSelected();if(!ext)return;clipboard={data:ext.data.map(r=>[...r]),w:ext.w,h:ext.h};}
+function pasteClipboard(){
+  if(!clipboard)return;saveState();
+  const nr=Math.floor((G-clipboard.h)/2),nc=Math.floor((G-clipboard.w)/2);clearSelectionQuiet();
+  for(let r=0;r<clipboard.h;r++)for(let c=0;c<clipboard.w;c++){const tr=nr+r,tc=nc+c;if(tr>=0&&tr<G&&tc>=0&&tc<G){if(clipboard.data[r][c])grid[tr][tc]=true;selected[tr][tc]=true;}}
+  updateVisuals();generateCode();setTool('select');
+}
+
+// Global
+function fillAll(){saveState();for(let r=0;r<G;r++)for(let c=0;c<G;c++)grid[r][c]=true;updateVisuals();generateCode();}
+function clearAll(){saveState();for(let r=0;r<G;r++)for(let c=0;c<G;c++)grid[r][c]=false;clearSelection();}
+function invertAll(){saveState();for(let r=0;r<G;r++)for(let c=0;c<G;c++)grid[r][c]=!grid[r][c];updateVisuals();generateCode();}
+function mirrorH(){saveState();for(let r=0;r<G;r++)for(let c=0;c<G/2;c++)grid[r][G-1-c]=grid[r][c];updateVisuals();generateCode();}
+function mirrorV(){saveState();for(let r=0;r<G/2;r++)for(let c=0;c<G;c++)grid[G-1-r][c]=grid[r][c];updateVisuals();generateCode();}
+
+function importPattern(){
+  const text=document.getElementById('importBox').value;
+  const quoted=[...text.matchAll(/["']([X.]{1,32})["']/gi)].map(m=>m[1]);
+  let rows=quoted.length>0?quoted:text.split('\n').map(l=>l.trim()).filter(l=>/^[X.]+$/i.test(l));
+  if(!rows.length)return;saveState();
+  for(let r=0;r<G;r++)for(let c=0;c<G;c++)grid[r][c]=r<rows.length&&c<rows[r].length&&rows[r][c].toUpperCase()==='X';
+  updateVisuals();generateCode();document.getElementById('importBox').value='';
+}
+
+function generateCode(){
+  const raw=document.getElementById('figureName').value.trim()||'createMiFigura';
+  const name=raw.replace(/[^a-zA-Z0-9_]/g,'');
+  let l=[];
+  l.push(`private static boolean[][] ${name}() {`);
+  l.push(`    return fromString(new String[]{`);
+  for(let r=0;r<G;r++){let row='';for(let c=0;c<G;c++)row+=grid[r][c]?'X':'.';l.push(`            "${row}"${r<G-1?',':''}`);}
+  l.push(`    });`);l.push(`}`);l.push(``);
+  l.push(`// 1. FigureType.java: TU_TIPO("tu_id", "Tu Nombre")`);
+  l.push(`// 2. FigurePatterns.java static {}: PATTERNS.put(FigureType.TU_TIPO, ${name}());`);
+  l.push(`// 3. DalgonaMod.java: item + tab + UseItemCallback`);
+  l.push(`// 4. models/item/cookie_tu_id.json`);
+  l.push(`// 5. lang: es_es.json + en_us.json`);
+  document.getElementById('codeOutput').value=l.join('\n');
+}
+function copyCode(){
+  navigator.clipboard.writeText(document.getElementById('codeOutput').value).then(()=>{
+    const b=document.getElementById('copyBtn');b.textContent='¡Copiado!';b.classList.add('copied');
+    setTimeout(()=>{b.textContent='Copiar';b.classList.remove('copied');},2000);
+  });
+}
+generateCode();
+</script>
+</body>
+</html>
